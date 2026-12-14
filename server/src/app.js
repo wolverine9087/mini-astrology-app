@@ -1,15 +1,9 @@
+
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import authRoutes from "./routes/auth.routes.js";
 import reportRoutes from "./routes/report.routes.js";
-
-const clientBuildDirectory = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  "../../client/dist"
-);
 
 export function createApp() {
   const app = express();
@@ -18,22 +12,23 @@ export function createApp() {
     origin: process.env.CLIENT_URL || "http://localhost:5173",
     credentials: true
   }));
+
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
 
-  app.get("/api/health", (_req, res) => res.json({
-    status: "ok",
-    message: "Astrology API is running"
-  }));
+  app.get("/api/health", (_req, res) => {
+    res.json({
+      status: "ok",
+      message: "Astrology API is running"
+    });
+  });
+
   app.use("/api/auth", authRoutes);
   app.use("/api/reports", reportRoutes);
-  app.use(express.static(clientBuildDirectory));
-  app.get("*", (req, res, next) => {
-    if (req.path.startsWith("/api/")) return next();
 
-    res.sendFile(resolve(clientBuildDirectory, "index.html"), err => {
-      if (err) next(err);
-    });
+  // Frontend is deployed separately on Vercel.
+  app.use((req, res) => {
+    res.status(404).json({ message: "API route not found" });
   });
 
   app.use((err, _req, res, _next) => {
