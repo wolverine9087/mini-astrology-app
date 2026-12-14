@@ -1,3 +1,4 @@
+
 import { getDatabase } from "../config/database.js";
 
 function mapUser(row) {
@@ -13,24 +14,33 @@ function mapUser(row) {
   };
 }
 
-export function findUserByEmail(email) {
-  const row = getDatabase()
-    .prepare("SELECT id, name, email, password, created_at, updated_at FROM users WHERE email = ?")
-    .get(email);
-  return mapUser(row);
+export async function findUserByEmail(email) {
+  const result = await getDatabase().query(
+    `SELECT id, name, email, password, created_at, updated_at
+     FROM users WHERE LOWER(email) = LOWER($1)`,
+    [email]
+  );
+
+  return mapUser(result.rows[0]);
 }
 
-export function findUserById(id) {
-  const row = getDatabase()
-    .prepare("SELECT id, name, email, password, created_at, updated_at FROM users WHERE id = ?")
-    .get(id);
-  return mapUser(row);
+export async function findUserById(id) {
+  const result = await getDatabase().query(
+    `SELECT id, name, email, password, created_at, updated_at
+     FROM users WHERE id = $1`,
+    [id]
+  );
+
+  return mapUser(result.rows[0]);
 }
 
-export function createUser({ name, email, password }) {
-  const result = getDatabase()
-    .prepare("INSERT INTO users (name, email, password) VALUES (?, ?, ?)")
-    .run(name, email, password);
+export async function createUser({ name, email, password }) {
+  const result = await getDatabase().query(
+    `INSERT INTO users (name, email, password)
+     VALUES ($1, $2, $3)
+     RETURNING id, name, email, password, created_at, updated_at`,
+    [name, email.toLowerCase().trim(), password]
+  );
 
-  return findUserById(result.lastInsertRowid);
+  return mapUser(result.rows[0]);
 }
