@@ -3,26 +3,18 @@ services:
   - type: web
     name: mini-astrology-report
     runtime: node
-    plan: starter
+    plan: free
     rootDir: server
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/health
 
-    disk:
-      name: astrology-data
-      mountPath: /var/data
-      sizeGB: 1
-
     envVars:
-      - key: NODE_VERSION
-        value: 24.24.0
-
       - key: NODE_ENV
         value: production
 
-      - key: SQLITE_PATH
-        value: /var/data/astrology.sqlite
+      - key: DATABASE_URL
+        sync: false
 
       - key: JWT_SECRET
         generateValue: true
