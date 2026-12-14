@@ -16,13 +16,13 @@ function mapReport(row, includeApiResponse = true) {
   };
 
   if (includeApiResponse) {
-    report.apiResponse = JSON.parse(row.api_response);
+    report.apiResponse = row.api_response;
   }
 
   return report;
 }
 
-export function createReport({
+export async function createReport({
   user,
   fullName,
   birthDate,
@@ -31,13 +31,12 @@ export function createReport({
   timezone,
   apiResponse
 }) {
-  const result = getDatabase()
-    .prepare(`
-      INSERT INTO reports (
-        user_id, full_name, birth_date, birth_time, place_of_birth, timezone, api_response
-      ) VALUES (?, ?, ?, ?, ?, ?, ?)
-    `)
-    .run(
+  const result = await getDatabase().query(
+    `INSERT INTO reports (
+      user_id, full_name, birth_date, birth_time, place_of_birth, timezone, api_response
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7)
+    RETURNING *`,
+    [
       user,
       fullName,
       birthDate,
@@ -45,26 +44,26 @@ export function createReport({
       placeOfBirth,
       timezone,
       JSON.stringify(apiResponse)
-    );
+    ]
+  );
 
-  const row = getDatabase()
-    .prepare("SELECT * FROM reports WHERE id = ?")
-    .get(result.lastInsertRowid);
-  return mapReport(row);
+  return mapReport(result.rows[0]);
 }
 
-export function findReportsForUser(userId) {
-  const rows = getDatabase()
-    .prepare("SELECT * FROM reports WHERE user_id = ? ORDER BY created_at DESC, id DESC")
-    .all(userId);
+export async function findReportsForUser(userId) {
+  const result = await getDatabase().query(
+    "SELECT * FROM reports WHERE user_id = $1 ORDER BY created_at DESC, id DESC",
+    [userId]
+  );
 
-  return rows.map(row => mapReport(row, false));
+  return result.rows.map(row => mapReport(row, false));
 }
 
-export function findReportForUser(reportId, userId) {
-  const row = getDatabase()
-    .prepare("SELECT * FROM reports WHERE id = ? AND user_id = ?")
-    .get(reportId, userId);
+export async function findReportForUser(reportId, userId) {
+  const result = await getDatabase().query(
+    "SELECT * FROM reports WHERE id = $1 AND user_id = $2 LIMIT 1",
+    [reportId, userId]
+  );
 
-  return mapReport(row);
+  return mapReport(result.rows[0]);
 }
