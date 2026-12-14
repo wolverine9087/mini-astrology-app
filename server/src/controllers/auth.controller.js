@@ -29,13 +29,13 @@ export async function register(req, res, next) {
 
     const normalizedEmail = email.toLowerCase().trim();
 
-    const exists = findUserByEmail(normalizedEmail);
+    const exists = await findUserByEmail(normalizedEmail);
 
     if (exists) {
       return res.status(409).json({ message: "An account with this email already exists." });
     }
 
-    const user = createUser({
+    const user = await createUser({
       name: name.trim(),
       email: normalizedEmail,
       password: await bcrypt.hash(password, 12)
@@ -52,7 +52,7 @@ export async function register(req, res, next) {
 
   } catch (err) {
 
-    if (err.code === "SQLITE_CONSTRAINT_UNIQUE") {
+    if (err.code === "23505") {
       return res.status(409).json({ message: "An account with this email already exists." });
     }
     next(err);
@@ -68,7 +68,7 @@ export async function login(req, res, next) {
       return res.status(401).json({ message: "Invalid email or password." });
     }
 
-    const user = findUserByEmail(email.toLowerCase().trim());
+    const user = await findUserByEmail(email.toLowerCase().trim());
 
     if (!user || !(await bcrypt.compare(password, user.password)))
     {
@@ -91,7 +91,7 @@ export async function login(req, res, next) {
 
 export async function getCurrentUser(req, res, next) {
   try {
-    const user = findUserById(req.userId);
+    const user = await findUserById(req.userId);
     if (!user) return res.status(401).json({ message: "Account not found." });
 
     res.json({ user: { id: user._id, name: user.name, email: user.email } });
