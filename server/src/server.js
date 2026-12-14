@@ -1,8 +1,8 @@
 import dotenv from "dotenv";
+dotenv.config();
+
 import { initializeDatabase } from "./config/database.js";
 import { createApp } from "./app.js";
-
-dotenv.config();
 
 if (!process.env.JWT_SECRET) {
   console.error("Missing required environment variable: JWT_SECRET");
@@ -12,10 +12,10 @@ if (!process.env.JWT_SECRET) {
 const port = process.env.PORT || 5000;
 
 try {
-  initializeDatabase();
+  await initializeDatabase();
   const app = createApp();
   app.listen(port, () => console.log(`Server running on ${port}`));
 } catch (err) {
-  console.error("SQL database initialization failed:", err.message);
+  console.error("PostgreSQL database initialization failed:", err.message);
   process.exit(1);
 }
